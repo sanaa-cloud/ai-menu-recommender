@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Menu Recommender</title>
+    <style>
+      :root {
+        --bg: #f7f4ef;
+        --panel: rgba(255,255,255,0.92);
+        --panel-strong: #fffaf3;
+        --text: #1c1b1a;
+        --muted: #5c5a57;
+        --primary: #ef6c35;
+        --primary-dark: #d85b28;
+        --secondary: #f7d7ae;
+        --highlight: #3a8d67;
+        --danger: #d93d3d;
+        --border: rgba(28,27,26,0.08);
+        --shadow: 0 25px 60px rgba(34, 22, 9, 0.12);
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background:
+          radial-gradient(circle at top left, rgba(239,108,53,0.18), transparent 24%),
+          radial-gradient(circle at bottom right, rgba(58,141,103,0.12), transparent 28%),
+          linear-gradient(135deg, #fffaf5 0%, #f7f4ef 45%, #f2efe9 100%);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 26px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.65);
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .brand-badge {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        background: linear-gradient(135deg, var(--primary), #ffb25b);
+        color: white;
+        box-shadow: var(--shadow);
+      }
+
+      .hero {
+        background:
+          linear-gradient(135deg, rgba(250, 164, 85, 0.26), rgba(58,141,103,0.08)),
+          linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.52));
+        border: 1px solid rgba(28,27,26,0.08);
+        border-radius: 30px;
+        padding: 30px;
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 24px;
+        box-shadow: 0 30px 70px rgba(34, 22, 9, 0.12);
+        margin-bottom: 28px;
+      }
+
+      .hero-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .hero-badges .pill {
+        background: rgba(255,255,255,0.8);
+      }
+
+      .hero h1 {
+        margin: 0 0 10px;
+        font-size: clamp(2.2rem, 4vw, 4rem);
+        line-height: 1.05;
+      }
+
+      .hero p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1.05rem;
+        max-width: 42rem;
+      }
+
+      .hero-stat {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 180px;
+        border-radius: 28px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.78), rgba(255,245,235,0.95));
+        border: 1px solid rgba(28,27,26,0.08);
+        text-align: center;
+        padding: 12px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+      }
+
+      .stat-box {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: var(--primary-dark);
+      }
+
+      .stat-label {
+        color: var(--muted);
+        font-size: 0.9rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        gap: 22px;
+      }
+
+      .panel {
+        background: rgba(255,255,255,0.88);
+        border: 1px solid rgba(28,27,26,0.08);
+        border-radius: 26px;
+        padding: 22px;
+        box-shadow: 0 25px 50px rgba(28,27,26,0.07);
+      }
+
+      .panel h2 {
+        margin: 0 0 18px;
+        font-size: 1.5rem;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      input, select, button {
+        width: 100%;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid rgba(28,27,26,0.12);
+        font-size: 1rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      }
+
+      input, select {
+        background: rgba(255,255,255,0.9);
+        margin-bottom: 14px;
+      }
+
+      input:focus, select:focus {
+        outline: none;
+        border-color: rgba(239,108,53,0.45);
+        box-shadow: 0 0 0 4px rgba(239,108,53,0.12);
+      }
+
+      button {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        box-shadow: 0 12px 24px rgba(239,108,53,0.23);
+      }
+
+      button:hover {
+        filter: brightness(1.04);
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+      }
+
+      .status {
+        min-height: 20px;
+        margin-top: 16px;
+        color: var(--highlight);
+        font-weight: 700;
+      }
+
+      .results {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 18px;
+      }
+
+      .food-card {
+        overflow: hidden;
+        border-radius: 22px;
+        background: var(--panel-strong);
+        border: 1px solid var(--border);
+        box-shadow: 0 15px 40px rgba(28, 27, 26, 0.06);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .food-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 18px 38px rgba(28, 27, 26, 0.12);
+      }
+
+      .food-card img {
+        display: block;
+        width: 100%;
+        height: 180px;
+        object-fit: cover;
+      }
+
+      .food-card-body {
+        padding: 16px;
+      }
+
+      .food-topline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .food-name {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+
+      .price {
+        background: rgba(239,108,53,0.12);
+        color: var(--primary-dark);
+        border-radius: 999px;
+        padding: 7px 10px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 0.84rem;
+        margin: 0 0 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .food-description {
+        margin: 0 0 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .tag {
+        display: inline-block;
+        background: rgba(58,141,103,0.12);
+        color: var(--highlight);
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .reason {
+        margin: 8px 0 0;
+        color: var(--text);
+        font-size: 0.92rem;
+        line-height: 1.5;
+      }
+
+      .empty-state {
+        background: rgba(255,255,255,0.7);
+        border: 1px dashed rgba(28,27,26,0.15);
+        border-radius: 18px;
+        padding: 26px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-badge">🍽️</div>
+          <span>FlavorAI</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill">Smart picks</span>
+          <span class="pill">Fresh &amp; fast</span>
+        </div>
+      </div>
+
+      <section class="hero">
+        <div>
+          <div class="hero-badges">
+            <span class="pill">Mood-based</span>
+            <span class="pill">Budget-aware</span>
+            <span class="pill">Diet-friendly</span>
+          </div>
+          <h1>Personalized food picks for every mood.</h1>
+          <p>Tell us what you feel like, how you eat, and your budget — then let the menu recommend the perfect dish for the moment.</p>
+        </div>
+        <div class="hero-stat">
+          <div class="stat-box">
+            <div class="stat-number">12+</div>
+            <div class="stat-label">Curated dishes</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <form id="recommendationForm" class="panel">
+          <h2>Build your perfect meal</h2>
+
+          <label for="mood">Mood</label>
+          <input id="mood" name="mood" placeholder="healthy, cozy, spicy, light" value="healthy" />
+
+          <label for="dietary">Dietary</label>
+          <input id="dietary" name="dietary" placeholder="vegan, vegetarian, gluten-free" value="vegetarian" />
+
+          <label for="cuisine">Cuisine</label>
+          <select id="cuisine" name="cuisine">
+            <option value="">Any</option>
+            <option value="italian">Italian</option>
+            <option value="asian">Asian</option>
+            <option value="indian">Indian</option>
+            <option value="mediterranean">Mediterranean</option>
+            <option value="american">American</option>
+            <option value="wellness">Wellness</option>
+          </select>
+
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option value="">Any</option>
+            <option value="bowls">Bowls</option>
+            <option value="wraps">Wraps</option>
+            <option value="pasta">Pasta</option>
+            <option value="pizza">Pizza</option>
+            <option value="salads">Salads</option>
+            <option value="burgers">Burgers</option>
+            <option value="drinks">Drinks</option>
+            <option value="noodles">Noodles</option>
+            <option value="breakfast">Breakfast</option>
+            <option value="desserts">Desserts</option>
+          </select>
+
+          <label for="budget">Budget</label>
+          <input id="budget" name="budget" type="number" value="25" min="5" max="200" />
+
+          <label for="occasion">Occasion</label>
+          <input id="occasion" name="occasion" placeholder="lunch, dinner, snack" value="lunch" />
+
+          <button type="submit">Recommend my meal</button>
+          <div id="status" class="status"></div>
+        </form>
+
+        <div class="panel">
+          <h2>Recommended dishes</h2>
+          <div id="results" class="results"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById('recommendationForm');
+      const results = document.getElementById('results');
+      const status = document.getElementById('status');
+
+      const fallbackImage = 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=900&q=80';
+
+      function imageForItem(item) {
+        if (item.image) return item.image;
+
+        const categoryLookup = {
+          bowls: 'https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=80',
+          wraps: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=900&q=80',
+          pasta: 'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?auto=format&fit=crop&w=900&q=80',
+          pizza: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=900&q=80',
+          salads: 'https://images.unsplash.com/photo-1546793665-c74683f339c1?auto=format&fit=crop&w=900&q=80',
+          burgers: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80',
+          drinks: 'https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=900&q=80',
+          noodles: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=900&q=80',
+          breakfast: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=900&q=80',
+          desserts: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=900&q=80'
+        };
+
+        const category = String(item.category || '').toLowerCase();
+        return categoryLookup[category] || fallbackImage;
+      }
+
+      async function getRecommendations(payload) {
+        const response = await fetch('/api/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(errorText || 'Unable to fetch recommendations');
+        }
+
+        return response.json();
+      }
+
+      function renderRecommendations(items) {
+        if (!items || items.length === 0) {
+          results.innerHTML = '<div class="empty-state">No recommendations found for this preference set.</div>';
+          return;
+        }
+
+        results.innerHTML = items.map((item) => `
+          <div class="food-card">
+            <img src="${imageForItem(item)}" alt="${item.name}" />
+            <div class="food-card-body">
+              <div class="food-topline">
+                <h3 class="food-name">${item.name}</h3>
+                <span class="price">$${Number(item.price || 0).toFixed(2)}</span>
+              </div>
+              <p class="meta">${item.category} • ${item.cuisine}</p>
+              <p class="food-description">${item.description}</p>
+              <div class="tag-list">
+                ${(item.tags || []).map((tag) => `<span class="tag">${tag}</span>`).join('')}
+              </div>
+              ${item.reason ? `<p class="reason"><strong>Why this fits:</strong> ${item.reason}</p>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        status.textContent = 'Finding your perfect meal...';
+
+        const payload = {
+          mood: document.getElementById('mood').value.trim(),
+          dietary: document.getElementById('dietary').value.split(',').map((item) => item.trim()).filter(Boolean),
+          cuisine: document.getElementById('cuisine').value,
+          category: document.getElementById('category').value,
+          budget: Number(document.getElementById('budget').value) || 25,
+          occasion: document.getElementById('occasion').value.trim() || 'lunch',
+          timeOfDay: 'day'
+        };
+
+        try {
+          const data = await getRecommendations(payload);
+          renderRecommendations(data.recommendations);
+          status.textContent = data.source === 'gemini' ? 'AI-powered recommendation' : 'Recommendation based on local scoring';
+        } catch (error) {
+          status.textContent = 'Something went wrong while fetching recommendations.';
+          results.innerHTML = '<div class="empty-state">Unable to get menu suggestions right now.</div>';
+        }
+      });
+
+      getRecommendations({ mood: 'healthy', dietary: ['vegetarian'], category: '', budget: 25, occasion: 'lunch', timeOfDay: 'day' })
+        .then((data) => {
+          renderRecommendations(data.recommendations);
+          status.textContent = 'Fresh picks ready';
+        })
+        .catch(() => {
+          results.innerHTML = '<div class="empty-state">Loading recommendations failed. Try the form above.</div>';
+          status.textContent = 'Please try the form to generate suggestions.';
+        });
+    </script>
+  </body>
+</html>
