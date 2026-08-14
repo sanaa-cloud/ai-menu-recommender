@@ -1,6 +1,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { recommendMenuItems } = require('../data');
+const { getMenuDataMode } = require('../index');
+
+test('app defaults to local data mode when MongoDB is not configured', () => {
+  const original = process.env.MONGO_URI;
+  delete process.env.MONGO_URI;
+
+  assert.equal(getMenuDataMode(), 'local');
+
+  if (original === undefined) {
+    delete process.env.MONGO_URI;
+  } else {
+    process.env.MONGO_URI = original;
+  }
+});
 
 test('recommendMenuItems returns filtered items with prices and reasons', () => {
   const result = recommendMenuItems({

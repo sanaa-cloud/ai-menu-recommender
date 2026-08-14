@@ -2,6 +2,7 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
+const { MongoClient } = require('mongodb');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { menuItems, filterMenuItems, getMenuItemById, recommendMenuItems } = require('./data');
 
@@ -9,6 +10,42 @@ dotenv.config();
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
+const mongoUri = process.env.MONGO_URI || '';
+const mongoClient = mongoUri ? new MongoClient(mongoUri) : null;
+let mongoDb = null;
+
+function getMenuDataMode() {
+  return mongoUri ? 'mongodb' : 'local';
+}
+
+async function connectMongo() {
+  if (!mongoClient) {
+    return null;
+  }
+
+  if (!mongoDb) {
+    await mongoClient.connect();
+    mongoDb = mongoClient.db();
+  }
+
+  return mongoDb;
+}
+
+async function getMenuItemsFromSource() {
+  if (!mongoUri) {
+    return menuItems;
+  }
+
+  try {
+    const db = await connectMongo();
+    if (!db) return menuItems;
+    const items = await db.collection('menu').find({}).toArray();
+    return items.length ? items : menuItems;
+  } catch (error) {
+    console.warn('MongoDB fetch failed, using local menu data:', error.message);
+    return menuItems;
+  }
+}
 
 app.use(cors());
 app.use(express.json());
@@ -85,20 +122,31 @@ app.get('/health', (req, res) => {
   });
 });
 
-app.get('/api/categories', (req, res) => {
-  const categories = [...new Set(menuItems.map((item) => item.category))].sort();
+app.get('/api/categories', async (req, res) => {
+  const items = await getMenuItemsFromSource();
+  const categories = [...new Set(items.map((item) => item.category))].sort();
   res.json({ categories });
 });
 
-app.get('/api/menu', (req, res) => {
+app.get('/api/menu', async (req, res) => {
   const { category, dietary, search, maxPrice, cuisine } = req.query;
   const dietaryList = typeof dietary === 'string' ? dietary.split(',').map((entry) => entry.trim()).filter(Boolean) : [];
-  const filtered = filterMenuItems({
-    category,
-    dietary: dietaryList,
-    search,
-    maxPrice: maxPrice || Number.MAX_SAFE_INTEGER,
-    cuisine
+  const items = await getMenuItemsFromSource();
+  const filtered = items.filter((item) => {
+    const matchesCategory = !category || String(item.category).toLowerCase() === String(category).toLowerCase();
+    const matchesCuisine = !cuisine || String(item.cuisine || '').toLowerCase().includes(String(cuisine).toLowerCase());
+    const matchesDietary = !dietaryList.length || dietaryList.every((entry) => {
+      const normalizedEntry = String(entry).toLowerCase();
+      return (item.dietary || []).some((diet) => String(diet).toLowerCase().includes(normalizedEntry));
+    });
+    const matchesPrice = Number(item.price) <= Number(maxPrice || Number.MAX_SAFE_INTEGER);
+    const query = String(search || '').toLowerCase();
+    const matchesSearch = !query || [item.name, item.description, item.category, ...(item.tags || []), ...(item.dietary || [])]
+      .join(' ')
+      .toLowerCase()
+      .includes(query);
+
+    return matchesCategory && matchesCuisine && matchesDietary && matchesPrice && matchesSearch;
   });
 
   res.json({
@@ -107,8 +155,9 @@ app.get('/api/menu', (req, res) => {
   });
 });
 
-app.get('/api/menu/:id', (req, res) => {
-  const item = getMenuItemById(req.params.id);
+app.get('/api/menu/:id', async (req, res) => {
+  const items = await getMenuItemsFromSource();
+  const item = items.find((entry) => String(entry.id) === String(req.params.id)) || getMenuItemById(req.params.id);
 
   if (!item) {
     return res.status(404).json({ error: 'Menu item not found' });
@@ -198,3 +247,6 @@ if (require.main === module) {
 }
 
 module.exports = app;
+module.exports.app = app;
+module.exports.getMenuDataMode = getMenuDataMode;
+module.exports.connectMongo = connectMongo;

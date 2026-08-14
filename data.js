@@ -193,11 +193,12 @@ function foodMatches(item, mood) {
   );
 }
 
-function recommendMenuItems({ mood = '', dietary = [], budget = 25, cuisine = '', occasion = '', maxItems = 3, category = '', requestSeed = 0 } = {}) {
+function recommendMenuItems({ mood = '', dietary = [], budget = 25, cuisine = '', occasion = '', maxItems = 3, category = '', requestSeed = null } = {}) {
   const normalizedCuisine = normalize(cuisine);
   const normalizedOccasion = normalize(occasion);
   const normalizedCategory = normalize(category);
-  const rotation = Math.abs(Number(requestSeed || Date.now()) % 97);
+  const effectiveSeed = Number.isFinite(Number(requestSeed)) ? Number(requestSeed) : Date.now() + Math.random() * 1000;
+  const rotation = Math.abs(Math.round((effectiveSeed + Math.random() * 1000) % 97));
 
   const scoredItems = menuItems
     .filter((item) => Number(item.price) <= Number(budget))
